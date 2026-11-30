@@ -1135,6 +1135,9 @@
     transition: background .15s ease, border-color .15s ease, box-shadow .15s ease; }
   .ic-btn:hover { background: #eef1f7; border-color: #6b7894; box-shadow: 0 1px 4px rgba(15, 23, 42, .12); }
   .ic-btn svg { display: block; }
+  .panel-footer .site-close-btn { height: 32px; padding: 0 12px; margin-right: auto; font-family: inherit; font-size: 13px; font-weight: 700; border-radius: 8px;
+    background: #fff; color: #b91c1c; border: 1.5px solid #e9a8a8; cursor: pointer; }   /* [종료]: 왼쪽 끝, 빨간 글자 */
+  .panel-footer .site-close-btn:hover { background: #fdf0f0; border-color: #b91c1c; }
   .ic-btn.ic-txt { width: auto; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 700; }   /* 아이콘 대신 글자 버튼 (노트북 [추가]) */
   .ic-btn.ic-del { color: #b42318; border-color: #d98a8a; }
   .ic-btn.ic-del:hover { background: #fdf1f1; border-color: #c25b5b; }
@@ -2791,6 +2794,47 @@ window.addEventListener('resize', () => {
 // 주택전시관 검색칸: 현황 표 첫 줄(주택전시관) 오른쪽 칸에 넣음. 표를 다시 그리기 전에 잠시 숨김 자리로 옮겨 둠
 function parkSitePick() { const p = $('sitePick'); if (p && p.parentElement.id !== 'sitePickHome') $('sitePickHome').appendChild(p); }
 function placeSitePick() { const c = $('infoSiteCell'); if (c) c.appendChild($('sitePick')); }
+// ---- 주택전시관 종료: 이름 → ㈜대림, 회수일 없는 단말 → 종료일로 회수 (지난 청구 자료는 예전 이름 그대로 둠) ----
+const DAELIM_NAME = '㈜대림';
+const isDaelimName = v => /^\s*(\(주\)|㈜)\s*대림\s*$/.test(v || '');
+async function closeSite() {
+  const s = sites.find(x => x.id == currentSiteId);
+  if (!s) return;
+  if (isDaelimName(s.brand)) { alert('이미 종료된(㈜대림) 자리입니다.'); return; }
+  const d = new Date();
+  const todayShort = `${String(d.getFullYear()).slice(2)}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const raw = prompt(`${s.group_name || ''} ${s.brand || ''} 종료일을 입력하세요 (YY-MM-DD)\n\n회수일이 없는 내선전화·테블릿·노트북은 이 날짜로 회수됩니다.`, todayShort);
+  if (raw === null) return;
+  const digits = raw.replace(/\D/g, '');
+  const m = (digits.length === 6 ? '20' + digits : digits).match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) { alert('종료일은 YY-MM-DD 형식으로 입력하세요. (예: 26-11-26)'); return; }
+  const end = `${m[1]}-${m[2]}-${m[3]}`;
+  // 회수 안 된 단말 개수 (회수일이 이미 있으면 그 날짜 그대로)
+  const open = {};
+  for (const [kind, label] of [['ext', '내선전화'], ['tab', '테블릿'], ['nb', '노트북']])
+    open[label] = DEVICES[kind].list().filter(x => x.site_no === s.site_no && !x.returned_date).length;
+  const openTxt = Object.entries(open).filter(([, n]) => n).map(([l, n]) => `${l} ${n}개`).join(', ');
+  if (!confirm(`${s.group_name || ''} '${s.brand || ''}' 을(를) 종료할까요?\n\n`
+    + `· 주택전시관 이름 → ${DAELIM_NAME}\n`
+    + `· 종료일: ${end.slice(2)}\n`
+    + `· ${openTxt ? '회수일 없는 단말(' + openTxt + ') → ' + end.slice(2) + ' 회수' : '회수 안 된 단말 없음'}\n`
+    + `· 회수일이 이미 있는 단말은 그 날짜 그대로\n`
+    + `· 지난 매출·매입, 품의, 공문 자료는 예전 이름으로 그대로 남음`)) return;
+  try {
+    for (const kind of ['ext', 'tab', 'nb']) {
+      const { error } = await supa.from(DEVICES[kind].table).update({ returned_date: end }).eq('site_no', s.site_no).is('returned_date', null);
+      if (error) throw error;
+    }
+    const { error } = await supa.from('juteak_sites').update({ brand: DAELIM_NAME, updated_at: new Date().toISOString() }).eq('id', s.id);
+    if (error) throw error;
+    await loadAll();
+    renderSiteSelect();
+    renderAll();
+    renderMaster();
+    toast(`${s.group_name || ''} 종료 처리했어요 (${DAELIM_NAME})`);
+  } catch (e) { alert('종료 처리 중 오류가 났습니다.\n\n' + (e.message || e)); }
+}
+
 function renderInfo() {
   const body = $('infoBody');
   parkSitePick();
@@ -2843,6 +2887,7 @@ function renderInfo() {
         `).join('')}
       </table>
       <div class="panel-footer">
+        ${isDaelimName(s.brand) ? '' : `<button type="button" class="site-close-btn" onclick="closeSite()" title="주택전시관 종료: 이름을 ㈜대림으로 바꾸고 회수 안 된 단말은 종료일로 회수">종료</button>`}
         <button class="btn-accent icon-btn" onclick="openOpenMail()" title="신규 오픈 안내 메일" aria-label="메일"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg></button>
         <button class="btn-accent icon-btn" onclick="startEdit()" title="수정" aria-label="수정"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></button>
       </div>
