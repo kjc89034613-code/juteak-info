@@ -2814,13 +2814,23 @@ async function closeSite() {
   for (const [kind, label] of [['ext', '내선전화'], ['tab', '테블릿'], ['nb', '노트북']])
     open[label] = DEVICES[kind].list().filter(x => x.site_no === s.site_no && !x.returned_date).length;
   const openTxt = Object.entries(open).filter(([, n]) => n).map(([l, n]) => `${l} ${n}개`).join(', ');
+  const key = siteSalesKey(s);                          // 매출·매입 자료가 저장된 자리 이름 (예: 분양_04)
+  const oldName = bunyangName(key) || s.brand || key;   // 지금 화면에 보이는 전시관 이름 (예: 부천 어반스퀘어)
   if (!confirm(`${s.group_name || ''} '${s.brand || ''}' 을(를) 종료할까요?\n\n`
     + `· 주택전시관 이름 → ${DAELIM_NAME}\n`
     + `· 종료일: ${end.slice(2)}\n`
     + `· ${openTxt ? '회수일 없는 단말(' + openTxt + ') → ' + end.slice(2) + ' 회수' : '회수 안 된 단말 없음'}\n`
     + `· 회수일이 이미 있는 단말은 그 날짜 그대로\n`
-    + `· 지난 매출·매입, 품의, 공문 자료는 예전 이름으로 그대로 남음`)) return;
+    + `· 지난 매출·매입 자료는 '${oldName}' 이름으로 따로 보관 (품의·공문·엑셀에 예전 이름 그대로)\n`
+    + `· ${s.group_name || key} 자리의 청구 누계는 0부터 다시 시작\n\n`
+    + `※ 이번 달 공문 발송이 남았다면 종료 전에 먼저 보내세요.`)) return;
   try {
+    // 1) 지난 매출·매입 자료를 자리 번호(분양_04)에서 떼어 '종료:예전이름' 으로 옮김
+    {
+      const { error } = await supa.from('juteak_sales').update({ site_name: CLOSED_PREFIX + oldName }).eq('site_name', key);
+      if (error) throw error;
+    }
+    // 2) 회수일 없는 단말 → 종료일로 회수
     for (const kind of ['ext', 'tab', 'nb']) {
       const { error } = await supa.from(DEVICES[kind].table).update({ returned_date: end }).eq('site_no', s.site_no).is('returned_date', null);
       if (error) throw error;
@@ -4406,7 +4416,7 @@ function siteForToBe(toBe) {
       || null;
 }
 function salesNamesFor(siteKey) {
-  const names = new Set([siteKey]);
+  const names = new Set([siteKey, CLOSED_PREFIX + siteKey]);   // 종료한 전시관 이름으로 찾을 때도 그 자료를 함께
   for (const [asIs, toBe] of Object.entries(LEGACY_SITE_MAP)) {
     const s = siteForToBe(toBe);
     if (s && siteSalesKey(s) === siteKey) names.add(asIs);
@@ -4813,7 +4823,10 @@ const BM_EXCLUDE = ['번영로 리더스포레'];
 const bmExcluded = name => BM_EXCLUDE.some(n => normName(n) === normName(name));
 
 // 매출 데이터의 이름 → 표에 보일 주택전시관명 (매칭표의 TO-BE 이름 기준)
+// 종료한 전시관의 지난 매출·매입 자료는 '종료:예전이름' 으로 저장 (자리 번호에서 떼어 냄)
+const CLOSED_PREFIX = '종료:';
 function bunyangName(siteName) {
+  if (siteName && siteName.startsWith(CLOSED_PREFIX)) return siteName.slice(CLOSED_PREFIX.length);
   if (LEGACY_SITE_MAP[siteName]) return LEGACY_SITE_MAP[siteName];
   // TO-BE 이름으로 저장된 자료 (현장 정보에 없는 전시관)
   const tb = Object.values(LEGACY_SITE_MAP).find(t => normName(t) === normName(siteName));
