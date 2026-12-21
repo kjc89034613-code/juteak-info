@@ -4693,6 +4693,7 @@ function renderDlencDoc() {
     F42: prevSum, K42: curSum,
   });
   box.innerHTML = buildGridDoc(DL_GRID, V, add4, 'dlPage', `<img class="dl-logo" src="${DL_LOGO}" alt="DAELIM">`, DL_SEAL);
+  $('dlPage').dataset.amount = Math.round(curSum);   // 파일 이름에 넣을 당월 청구 금액
   fitDoc('dlViewport', 'dlPage');
 }
 
@@ -4739,6 +4740,7 @@ function renderHadoDoc() {
     F42: prevSum, K42: curSum,
   });
   box.innerHTML = buildGridDoc(HJ_GRID, V, add4, 'hjPage', '');
+  $('hjPage').dataset.amount = Math.round(curSum);   // 파일 이름에 넣을 당월 청구 금액
   fitDoc('hjViewport', 'hjPage');
 }
 
@@ -4786,9 +4788,11 @@ async function makeDocPdf(pageId, sealed) {
 }
 // 공문 PDF 파일 이름: 2612 DLENC_공문_동탄역 어반원.pdf (날인본은 2612 DLENC_공문(날인)_동탄역 어반원.pdf)
 const DOC_PDF_TITLE = { 'DLENC공문': 'DLENC_공문', '하도공문': '하도_공문' };
-const docPdfName = (prefix, name, month, sealed) => {
+// 이름 뒤에 당월 청구 금액: 2612 DLENC_공문_동탄역 어반원-210,000.pdf
+const docPdfName = (prefix, name, month, sealed, amount) => {
   const yymm = String(month || '').replace(/\D/g, '').slice(2, 6);   // 2026-12 → 2612
-  return `${yymm} ${DOC_PDF_TITLE[prefix] || prefix}${sealed ? '(날인)' : ''}_${name}.pdf`;
+  const amt = (amount !== undefined && amount !== null && amount !== '') ? '-' + Math.round(Number(amount) || 0).toLocaleString('ko-KR') : '';
+  return `${yymm} ${DOC_PDF_TITLE[prefix] || prefix}${sealed ? '(날인)' : ''}_${name}${amt}.pdf`;
 };
 async function downloadDocPdf(pageId, prefix) {
   const page = $(pageId);
@@ -4800,7 +4804,7 @@ async function downloadDocPdf(pageId, prefix) {
   const siteObj = (typeof sites !== 'undefined' ? sites : []).find(s => siteSalesKey(s) === key);
   const name = page.dataset.name || bunyangName(key) || (siteObj && siteObj.brand) || key;
   const month = page.dataset.month || $('entMonth').value;
-  saveBlob(blob, docPdfName(prefix, name, month, page.classList.contains('sealed')));
+  saveBlob(blob, docPdfName(prefix, name, month, page.classList.contains('sealed'), page.dataset.amount));
 }
 
 
@@ -5333,12 +5337,12 @@ async function buildGongmunPdfs(list, opt) {
       if (opt.plain) {
         const b = await makeDocPdf('dlPage', false);
         if (!b) throw new Error('PDF를 만들지 못했습니다');
-        files.push({ name: docPdfName('DLENC공문', r.name, month, false), blob: b });
+        files.push({ name: docPdfName('DLENC공문', r.name, month, false, $('dlPage').dataset.amount), blob: b });
       }
       if (opt.sealed) {
         const b = await makeDocPdf('dlPage', true);
         if (!b) throw new Error('PDF를 만들지 못했습니다');
-        files.push({ name: docPdfName('DLENC공문', r.name, month, true), blob: b });
+        files.push({ name: docPdfName('DLENC공문', r.name, month, true, $('dlPage').dataset.amount), blob: b });
       }
     }
   } finally {
