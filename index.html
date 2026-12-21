@@ -4776,13 +4776,21 @@ async function makeDocPdf(pageId, sealed) {
     holder.remove();
   }
 }
-const docPdfName = (prefix, name, month, sealed) => `${prefix}${sealed ? '(날인)' : ''}_${name}_${month}.pdf`;
+// 공문 PDF 파일 이름: 2612 DLENC_공문_동탄역 어반원.pdf (날인본은 2612 DLENC_공문(날인)_동탄역 어반원.pdf)
+const DOC_PDF_TITLE = { 'DLENC공문': 'DLENC_공문', '하도공문': '하도_공문' };
+const docPdfName = (prefix, name, month, sealed) => {
+  const yymm = String(month || '').replace(/\D/g, '').slice(2, 6);   // 2026-12 → 2612
+  return `${yymm} ${DOC_PDF_TITLE[prefix] || prefix}${sealed ? '(날인)' : ''}_${name}.pdf`;
+};
 async function downloadDocPdf(pageId, prefix) {
   const page = $(pageId);
   if (!page) { alert('주택전시관과 월을 먼저 선택하세요.'); return; }
   const blob = await makeDocPdf(pageId);
   if (!blob) return;
-  const name = page.dataset.name || $('entSite').value;
+  // 전시관 이름: 자리 번호(분양_06) 대신 이름(동탄역 어반원)으로
+  const key = $('entSite').value;
+  const siteObj = (typeof sites !== 'undefined' ? sites : []).find(s => siteSalesKey(s) === key);
+  const name = page.dataset.name || bunyangName(key) || (siteObj && siteObj.brand) || key;
   const month = page.dataset.month || $('entMonth').value;
   saveBlob(blob, docPdfName(prefix, name, month, page.classList.contains('sealed')));
 }
