@@ -4434,8 +4434,16 @@ async function initSales() {
   await loadLegacySiteNames();
   await loadPriceContracts();
   applyMonthPrices();
+  // 매출/매입 입력: 마지막에 고른 전시관·년월을 다시 선택 (새로고침해도 고정)
+  const lv = loadLastView();
+  if ('entMonth' in lv) setEntryMonth(lv.entMonth || '');
+  if (lv.entSite) {
+    $('entSite').value = lv.entSite;
+    $('entSiteSearch').value = siteEntryLabel(lv.entSite) || lv.entSite;
+  }
   renderEntry();
   loadSalesSites();
+  if (lv.entSite) loadEntry();
 }
 
 
@@ -5496,6 +5504,7 @@ function onEntryYmSelect(src) {
   const yy = $('entYear').value, mm = $('entMon').value;
   $('entMonth').value = (yy && mm) ? `${yy}-${mm}` : '';
   if (!yy || !mm) { $('entYear').value = ''; $('entMon').value = ''; }
+  saveLastView({ entMonth: $('entMonth').value });   // 고른 년·월 기억 (새로고침해도 그대로)
   loadEntry();
 }
 
@@ -5956,13 +5965,14 @@ function pickSiteCombo(i) {
   $('entSiteSearch').value = e.label;
   $('entSiteList').classList.remove('show');
   $('entSiteSearch').blur();
-  // 주택전시관을 고르면 월을 비우고 그동안의 누적 현황을 보여줌
-  setEntryMonth('');
+  // 고른 년·월은 그대로 두고(고정) 그 전시관 자료를 불러옴
+  saveLastView({ entSite: e.key });
   loadEntry();
 }
 // 지우개: 주택전시관 선택을 비우고 표를 초기화
 function clearEntrySite() {
   $('entSite').value = '';
+  saveLastView({ entSite: '' });
   $('entSiteSearch').value = '';
   $('entSiteList').classList.remove('show');
   loadEntry();
