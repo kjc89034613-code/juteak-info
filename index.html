@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>주택전시관 현황 관리</title>
+<title>주택전시관/CS센터 현황 관리</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 <style>
@@ -2137,6 +2137,84 @@
     .summary { gap: 16px; font-size: 13px; padding: 8px 0 16px; margin-bottom: 16px; }
     .summary strong { font-size: 15px; }
   }
+
+  /* ===== CTI 전화 탭 (예전 CTI 전화기 현황 관리 앱을 이 화면으로 옮김) ===== */
+  .main-tabs button#mainTabCti { --tab-color: #6b4f8a; --tab-soft: #f6f2fa; --tab-border: #dccdea; }
+  .main-tabs button#mainTabCti.active {
+    background: linear-gradient(135deg, #6b4f8a 0%, #8a6fa6 100%);
+    color: var(--surface);
+    box-shadow: 0 2px 8px rgba(107, 79, 138, 0.28);
+  }
+  #tabContentCti .cti-pane { display: block; }
+  .pane-bar.cti { background: #8a7a9e; }   /* 차분한 보라 회색 */
+  #tabContentCti .pane-bar { font-size: 15px; font-weight: 700; padding: 13px 40px; min-height: 46px; line-height: 1.55; border-radius: 11px 11px 0 0; }
+  #tabContentCti .pane-body { padding: 12px 14px 14px; }
+  .cti-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .cti-tools .bm-grp input[type=text] { height: 28px; width: 230px; border: 1px solid #d4d9e0; border-radius: 6px; padding: 0 8px; font: inherit; font-size: 13px; font-weight: 600; }
+  .cti-tools .bm-grp input[type=text]:focus { outline: none; border-color: #6b8fb8; box-shadow: 0 0 0 2px #e4ebf3; }
+  .cti-gap { flex: 1; }
+  .cti-btns { display: flex; gap: 6px; }
+  .cti-btns .ic-btn:disabled { opacity: .35; cursor: default; box-shadow: none; }
+  /* 개수: 네모 하나 안에 세 항목 (단말 현황과 같은 모양, 누르면 걸러 보기) */
+  .cti-sum { display: inline-flex; align-items: center; background: #f4f6f8; border: 1px solid #dde2e8; border-radius: 8px; padding: 4px; }
+  .cti-sum button { display: inline-flex; align-items: center; gap: 6px; padding: 2px 12px; border: 0; background: transparent; border-radius: 6px;
+    font: inherit; font-size: 12.5px; font-weight: 700; color: #374151; cursor: pointer; line-height: 20px; }
+  .cti-sum button + button { border-left: 1px solid #d5dbe2; border-radius: 0; }
+  .cti-sum button strong { font-size: 14.5px; font-weight: 900; color: #111827; font-variant-numeric: tabular-nums; }
+  .cti-sum button.on { background: #e7e1ef; border-radius: 6px; }
+  .cti-sum .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+  .cti-sum .dot.all { background: #374151; }
+  .cti-sum .dot.use { background: #22c55e; }
+  .cti-sum .dot.hold { background: #ea580c; }
+  /* 표 */
+  .cti-scroll { overflow-x: auto; }
+  table.cti-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  table.cti-table th { background: #d9dde2; font-weight: 700; padding: 7px 6px; border: 1px solid #c3c9d1; color: #1f2937; font-size: 12.5px; white-space: nowrap; }
+  table.cti-table td { padding: 0 8px; height: 32px; border: 1px solid #d5dbe2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  table.cti-table tbody tr { cursor: pointer; }
+  table.cti-table tbody tr:hover td { background: #f6f4f9; }
+  table.cti-table tbody tr.sel td { background: #ece6f3; }
+  table.cti-table td.cti-chk, table.cti-table th.cti-chk { padding: 0; }
+  table.cti-table input[type=checkbox] { width: 15px; height: 15px; margin: 0; cursor: pointer; accent-color: #6b4f8a; vertical-align: middle; }
+  table.cti-table td.cti-ext { font-weight: 800; color: #374151; background: #f6f7f9; }
+  table.cti-table td.cti-left { text-align: left; }
+  table.cti-table th.c-from { background: #dfe7f3; }  table.cti-table td.c-from { background: #f5f8fc; }
+  table.cti-table th.c-send { background: #f1e1df; }  table.cti-table td.c-send { background: #fcf6f5; }
+  table.cti-table th.c-cur  { background: #dcebe3; }  table.cti-table td.c-cur  { background: #f3f9f5; font-weight: 700; }
+  table.cti-table tbody tr.sel td.c-from, table.cti-table tbody tr.sel td.c-send, table.cti-table tbody tr.sel td.c-cur, table.cti-table tbody tr.sel td.cti-ext { background: #ece6f3; }
+  table.cti-table td.cti-empty { padding: 30px; color: #9ca3af; white-space: normal; cursor: default; }
+  .cti-st { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+  .cti-st.use { background: #dcebe3; color: #24443a; }
+  .cti-st.hold { background: #fff1e6; color: #b4470c; }
+  /* 등록·수정 팝업 */
+  .cti-modal { width: 460px; }
+  .cti-modal-head { background: #8a7a9e; }
+  .cti-form { padding: 16px 16px 4px; }
+  .cti-form .nb-mf input { width: 100%; box-sizing: border-box; }
+  .cti-form .nb-mf input:focus { border-color: #8a7a9e; box-shadow: 0 0 0 2px rgba(138,122,158,.18); }
+  .cti-form .cti-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cti-ac { position: relative; }
+  .cti-ac .bm-ac-list { left: 0; right: auto; max-width: 100%; width: 100%; }
+  @media (max-width: 600px) {
+    #tabContentCti .pane-bar { display: none; }
+    #tabContentCti .cti-pane { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+    #tabContentCti .pane-body { padding: 12px; }
+    .cti-tools { gap: 6px; }
+    .cti-tools .cti-sum { order: 1; width: 100%; justify-content: space-between; }
+    .cti-tools .cti-sum button { flex: 1; justify-content: center; padding: 4px 4px; }
+    .cti-tools .bm-grp { order: 2; flex: 1 1 0; min-width: 0; }
+    .cti-tools .bm-grp input[type=text] { flex: 1 1 auto; width: auto; min-width: 0; }
+    .main-tabs { gap: 6px; }   /* 휴대폰: 탭 4개가 한 줄에 들어가게 */
+    .main-tabs button { padding: 10px 11px; font-size: 14px; }
+    table.cti-table td.c-cur { white-space: normal; word-break: keep-all; line-height: 1.3; padding: 5px; }
+    .cti-tools .cti-gap { display: none; }
+    .cti-tools .cti-btns { order: 3; }
+    .cti-btns .ic-xl { display: none; }   /* 휴대폰: 엑셀 숨김 */
+    table.cti-table .cti-w { display: none; }   /* 휴대폰: 선택·내선·현재 현장·IP만 */
+    table.cti-table td { padding: 0 5px; font-size: 12.5px; }
+    table.cti-table td.cti-ip { white-space: normal; word-break: break-all; padding: 5px; line-height: 1.35; }
+    .cti-modal { width: 100%; }
+  }
 </style>
 </head>
 <body>
@@ -2160,10 +2238,11 @@
       <polyline points="9 22 9 12 15 12 15 22"/>
     </svg>
   </div>
-  <h1>주택전시관 현황 관리</h1>
+  <h1>주택전시관/CS센터 현황 관리</h1>
   <div class="main-tabs">
     <button id="mainTabInfo" class="active" onclick="switchMainTab('info')">현장 정보</button>
     <button id="mainTabDevice" onclick="switchMainTab('device')">단말 현황</button>
+    <button id="mainTabCti" onclick="switchMainTab('cti')">CTI 전화</button>
     <button id="mainTabSales" class="web-only" onclick="switchMainTab('sales')">매출/매입 입력</button>
     <button id="mainTabBilling" class="web-only" onclick="switchMainTab('billing')">청구금액 현황</button>
     <button id="mainTabBoard" type="button" onclick="openBoard()">공지사항<span class="bd-badge" id="bdBadge" hidden></span></button>
@@ -2210,6 +2289,27 @@
       <div class="panel-body" id="nbPanelBody"></div>
     </div>
   </div>
+</div>
+
+<!-- 탭: CTI 전화 (예전 CTI 전화기 현황 관리) -->
+<div id="tabContentCti" class="tab-content">
+  <section class="master-pane cti-pane">
+    <div class="pane-bar cti">CTI 전화기 현황</div>
+    <div class="pane-body">
+      <div class="cti-tools">
+        <div class="bm-grp"><label>검색</label>
+          <input type="text" id="ctiSearch" placeholder="내선번호·현장명·IP" autocomplete="off" oninput="ctiRender()">
+          <button type="button" class="bm-eraser" title="지우기" onmousedown="event.preventDefault()" onclick="$('ctiSearch').value=''; ctiRender()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H9L4 15a2 2 0 0 1 0-2.8L13.2 3a2 2 0 0 1 2.8 0L21 8a2 2 0 0 1 0 2.8L11 20"/><path d="M7 11l6 6"/></svg>
+          </button>
+        </div>
+        <span class="cti-gap"></span>
+        <div class="cti-sum" id="ctiSum"></div>
+        <div class="cti-btns" id="ctiBtns"></div>
+      </div>
+      <div class="cti-scroll"><table class="cti-table" id="ctiTable"></table></div>
+    </div>
+  </section>
 </div>
 
 <!-- 탭 2: 단말 현황 -->
@@ -2460,6 +2560,31 @@
 </div>
 
 <!-- 공지사항 팝업 -->
+<!-- CTI 등록·수정 팝업 -->
+<div class="modal-bg" id="ctiModal" onclick="if (event.target === this) ctiCloseModal()">
+  <div class="price-modal cti-modal">
+    <div class="price-modal-head cti-modal-head">
+      <span id="ctiModalTitle">CTI 등록</span>
+      <button type="button" onclick="ctiCloseModal()">×</button>
+    </div>
+    <div class="cti-form">
+      <div class="nb-mf"><label>내선번호 *</label>
+        <div class="cti-ac"><input id="ctiFExt" autocomplete="off" placeholder="예: 3001"><div class="bm-ac-list" id="ctiAcExt"></div></div></div>
+      <div class="nb-mf"><label>기존 사용 현장</label>
+        <div class="cti-ac"><input id="ctiFSite" autocomplete="off" placeholder="예: 아크로 삼성"><div class="bm-ac-list" id="ctiAcSite"></div></div></div>
+      <div class="nb-mf"><label>반납일</label><input type="date" id="ctiFRet"></div>
+      <div class="nb-mf"><label>발송 현장</label>
+        <div class="cti-ac"><input id="ctiFSend" autocomplete="off"><div class="bm-ac-list" id="ctiAcSend"></div></div></div>
+      <div class="nb-mf"><label>발송일</label><input type="date" id="ctiFSendDate"></div>
+      <div class="nb-mf"><label>IP정보/주소/비고</label><input id="ctiFIp" placeholder="예: 10.174.3 / 서울 강남 / 교체예정"></div>
+    </div>
+    <div class="nb-modal-foot">
+      <button type="button" class="bd-btn" onclick="ctiCloseModal()">취소</button>
+      <button type="button" class="bd-btn save" onclick="ctiSave()">저장</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="bdModal" onclick="if (event.target === this) closeBoard()">
   <div class="gm-modal bd-modal">
     <div class="price-modal-head bd-modal-head">
@@ -3287,6 +3412,7 @@ async function updateDeviceIp(kind, id, value) {
 const MAIN_TABS = {
   info:   ['mainTabInfo',   'tabContentInfo'],
   device: ['mainTabDevice', 'tabContentDevice'],
+  cti:    ['mainTabCti',    'tabContentCti'],
   sales:  ['mainTabSales',  'tabContentSales'],
   billing: ['mainTabBilling', 'tabContentBilling'],
 };
@@ -3299,6 +3425,7 @@ function switchMainTab(t) {
   }
   if (t === 'info') enforcePanelWidth();
   if (t === 'device') { requestAnimationFrame(syncMasterSizes); requestAnimationFrame(limitNbRows); }
+  if (t === 'cti') ctiInit();
   if (t === 'sales') { initSales(); loadSalesSites(); setTimeout(fitDlenc, 0); }
   if (t === 'billing') { initBunyang(); initPumeui(); initContract(); }
 }
@@ -6140,6 +6267,203 @@ async function deleteEntry() {
 }
 
 
+
+// ===================== CTI 전화 (예전 CTI 전화기 현황 관리 앱) =====================
+// 표: cti_phones (같은 Supabase 프로젝트). 상태: 반납일 있고 발송일 없으면 '보유중', 그 밖에는 '사용중'
+let ctiRows = [], ctiLoaded = false, ctiLoading = null, ctiSel = null, ctiFilter = 'all', ctiEditId = null;
+const CTI_ICON = {
+  add: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+  edit: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  del: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+  xl: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13l4 5M12 13l-4 5"/></svg>',
+};
+function ctiFromDb(r) {
+  return { id: r.id, site: r.site || '', ext: r.ext || '', ip: r.ip || '', returnDate: r.return_date || '',
+    sendSite: r.send_site || '', sendIp: r.send_ip || '', sendDate: r.send_date || '', note: r.note || '' };
+}
+function ctiToDb(r) {
+  return { site: r.site || '', ext: r.ext || '', ip: r.ip || '', return_date: r.returnDate || null,
+    send_site: r.sendSite || '', send_ip: r.sendIp || '', send_date: r.sendDate || null, note: r.note || '',
+    updated_at: new Date().toISOString() };
+}
+function ctiStatus(r) { return ((r.returnDate || '').trim() && !(r.sendDate || '').trim()) ? 'hold' : 'use'; }
+function ctiCurSite(r) { return (r.sendSite || '').trim() ? r.sendSite : r.site; }
+function ctiIpNote(r) { return [r.ip, r.note].filter(Boolean).join(' / '); }
+
+async function ctiLoad() {
+  const { data, error } = await supa.from('cti_phones').select('*').order('ext', { ascending: true });
+  if (error) throw error;
+  ctiRows = (data || []).map(ctiFromDb);
+  ctiLoaded = true;
+}
+async function ctiInit() {
+  if (ctiLoaded) { ctiRender(); return; }
+  if (!ctiLoading) {
+    $('ctiTable').innerHTML = '<tbody><tr><td class="cti-empty">불러오는 중...</td></tr></tbody>';
+    ctiLoading = ctiLoad().then(() => {
+      supa.channel('cti_changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'cti_phones' }, async () => {
+          if (ctiEditId !== null && $('ctiModal').classList.contains('show')) return;
+          try { await ctiLoad(); ctiRender(); } catch (e) {}
+        })
+        .subscribe();
+    }).catch(e => {
+      ctiLoading = null;
+      $('ctiTable').innerHTML = `<tbody><tr><td class="cti-empty">CTI 자료를 불러오지 못했습니다.<br><small>${escapeHtml(e.message || String(e))}</small></td></tr></tbody>`;
+      throw e;
+    });
+  }
+  try { await ctiLoading; ctiRender(); } catch (e) {}
+}
+function ctiFiltered() {
+  const q = ($('ctiSearch').value || '').trim().toLowerCase();
+  let rows = ctiRows;
+  if (ctiFilter !== 'all') rows = rows.filter(r => ctiStatus(r) === ctiFilter);
+  if (q) rows = rows.filter(r => [r.ext, r.site, r.sendSite, r.ip, r.note, r.returnDate, r.sendDate]
+    .some(v => (v || '').toLowerCase().includes(q)));
+  return [...rows].sort((a, b) => (parseInt(a.ext) || 0) - (parseInt(b.ext) || 0));
+}
+function ctiSetFilter(f) { ctiFilter = f; ctiRender(); }
+function ctiRenderBtns() {
+  const has = ctiSel !== null && ctiRows.some(r => r.id === ctiSel);
+  $('ctiBtns').innerHTML =
+    `<button type="button" class="ic-btn ic-add" onclick="ctiOpenModal(null)" title="등록" aria-label="등록">${CTI_ICON.add}</button>
+     <button type="button" class="ic-btn ic-edit" onclick="ctiOpenModal(ctiSel)" title="수정 (줄을 먼저 선택)" aria-label="수정" ${has ? '' : 'disabled'}>${CTI_ICON.edit}</button>
+     <button type="button" class="ic-btn ic-del" onclick="ctiDelete()" title="삭제 (줄을 먼저 선택)" aria-label="삭제" ${has ? '' : 'disabled'}>${CTI_ICON.del}</button>
+     <button type="button" class="ic-btn ic-xl" onclick="ctiExcel()" title="엑셀 다운로드" aria-label="엑셀 다운로드">${CTI_ICON.xl}</button>`;
+}
+function ctiRender() {
+  if (!ctiLoaded) return;
+  const useCnt = ctiRows.filter(r => ctiStatus(r) === 'use').length;
+  const holdCnt = ctiRows.length - useCnt;
+  const sb = (key, label, n) => `<button type="button" class="${ctiFilter === key ? 'on' : ''}" onclick="ctiSetFilter('${key}')"><span class="dot ${key}"></span>${label} <strong>${n}</strong></button>`;
+  $('ctiSum').innerHTML = sb('all', '전체', ctiRows.length) + sb('use', '사용중', useCnt) + sb('hold', '보유중', holdCnt);
+  const rows = ctiFiltered();
+  if (ctiSel !== null && !rows.some(r => r.id === ctiSel)) ctiSel = null;   // 걸러져서 안 보이는 줄은 선택 해제
+  ctiRenderBtns();
+  const head = `<colgroup><col style="width:34px"><col style="width:76px"><col class="cti-w"><col class="cti-w" style="width:108px"><col class="cti-w">
+      <col class="cti-w" style="width:108px"><col><col><col class="cti-w" style="width:76px"></colgroup>
+    <thead><tr><th class="cti-chk"></th><th>내선번호</th><th class="cti-w c-from">기존 사용 현장</th><th class="cti-w">반납일</th>
+      <th class="cti-w c-send">발송 현장</th><th class="cti-w">발송일</th><th class="c-cur">현재 사용 현장</th><th>IP정보/주소/비고</th><th class="cti-w">상태</th></tr></thead>`;
+  if (!rows.length) {
+    $('ctiTable').innerHTML = head + '<tbody><tr><td class="cti-empty" colspan="9">조회 결과가 없습니다.</td></tr></tbody>';
+    return;
+  }
+  const body = rows.map(r => {
+    const st = ctiStatus(r), sel = r.id === ctiSel;
+    return `<tr class="${sel ? 'sel' : ''}" onclick="ctiPick(${r.id})" ondblclick="ctiOpenModal(${r.id})">
+      <td class="cti-chk"><input type="checkbox" ${sel ? 'checked' : ''} onclick="event.stopPropagation(); ctiPick(${r.id})"></td>
+      <td class="cti-ext">${escapeHtml(r.ext)}</td>
+      <td class="cti-w c-from">${escapeHtml(r.site)}</td>
+      <td class="cti-w">${escapeHtml(r.returnDate)}</td>
+      <td class="cti-w c-send">${escapeHtml(r.sendSite)}</td>
+      <td class="cti-w">${escapeHtml(r.sendDate)}</td>
+      <td class="c-cur">${escapeHtml(ctiCurSite(r))}</td>
+      <td class="cti-ip cti-left" title="${escapeHtml(ctiIpNote(r))}">${escapeHtml(ctiIpNote(r))}</td>
+      <td class="cti-w"><span class="cti-st ${st}">${st === 'use' ? '사용중' : '보유중'}</span></td>
+    </tr>`;
+  }).join('');
+  $('ctiTable').innerHTML = head + '<tbody>' + body + '</tbody>';
+}
+function ctiPick(id) { ctiSel = (ctiSel === id) ? null : id; ctiRender(); }
+
+// 입력칸 자동완성 (예전 앱과 같은 방식: 입력한 글자가 들어간 기존 값 보여주기)
+function ctiAc(inputId, listId, getValues) {
+  const input = $(inputId), list = $(listId);
+  if (!input || !list || input._ctiAc) return;
+  input._ctiAc = true;
+  const show = () => {
+    const q = input.value.trim().toLowerCase();
+    const all = [...new Set(getValues().filter(Boolean))].sort();
+    const m = (q ? all.filter(v => v.toLowerCase().includes(q)) : all).slice(0, 30);
+    if (!m.length) { list.classList.remove('show'); return; }
+    list.innerHTML = m.map(v => `<div class="bm-ac-item">${escapeHtml(v)}</div>`).join('');
+    list.classList.add('show');
+    list.querySelectorAll('.bm-ac-item').forEach(it => it.addEventListener('mousedown', e => {
+      e.preventDefault(); input.value = it.textContent; list.classList.remove('show');
+    }));
+  };
+  input.addEventListener('focus', show);
+  input.addEventListener('input', show);
+  input.addEventListener('blur', () => setTimeout(() => list.classList.remove('show'), 150));
+}
+function ctiOpenModal(id) {
+  const r = id == null ? null : ctiRows.find(x => x.id === id);
+  if (id != null && !r) return;
+  ctiEditId = r ? r.id : null;
+  $('ctiModalTitle').textContent = r ? `CTI 수정 (내선 ${r.ext})` : 'CTI 등록';
+  $('ctiFExt').value = r ? r.ext : '';
+  $('ctiFSite').value = r ? r.site : '';
+  $('ctiFRet').value = r ? r.returnDate : '';
+  $('ctiFSend').value = r ? r.sendSite : '';
+  $('ctiFSendDate').value = r ? r.sendDate : '';
+  $('ctiFIp').value = r ? ctiIpNote(r) : '';
+  ctiAc('ctiFExt', 'ctiAcExt', () => ctiRows.map(x => x.ext));
+  ctiAc('ctiFSite', 'ctiAcSite', () => ctiRows.map(x => x.site));
+  ctiAc('ctiFSend', 'ctiAcSend', () => ctiRows.map(x => x.sendSite));
+  $('ctiModal').classList.add('show');
+  if (!r) setTimeout(() => $('ctiFExt').focus(), 50);
+}
+function ctiCloseModal() { $('ctiModal').classList.remove('show'); ctiEditId = null; }
+async function ctiSave() {
+  const ext = $('ctiFExt').value.trim();
+  if (!ext) { alert('내선번호는 꼭 입력해 주세요.'); return; }
+  const vals = { ext, site: $('ctiFSite').value.trim(), returnDate: $('ctiFRet').value, sendSite: $('ctiFSend').value.trim(),
+    sendDate: $('ctiFSendDate').value, ip: $('ctiFIp').value.trim(), note: '' };   // IP칸에 비고까지 함께 저장 (예전 앱과 같음)
+  try {
+    if (ctiEditId == null) {
+      const { data, error } = await supa.from('cti_phones').insert(ctiToDb({ ...vals, sendIp: '' })).select().single();
+      if (error) throw error;
+      ctiRows.push(ctiFromDb(data)); ctiSel = data.id;
+      toast('등록되었습니다');
+    } else {
+      const i = ctiRows.findIndex(x => x.id === ctiEditId);
+      if (i < 0) { ctiCloseModal(); return; }
+      const merged = { ...ctiRows[i], ...vals };
+      const { error } = await supa.from('cti_phones').update(ctiToDb(merged)).eq('id', ctiEditId);
+      if (error) throw error;
+      ctiRows[i] = merged;
+      toast('저장되었습니다');
+    }
+    ctiCloseModal(); ctiRender();
+  } catch (e) { toast('저장 실패: ' + (e.message || e)); }
+}
+async function ctiDelete() {
+  const r = ctiRows.find(x => x.id === ctiSel);
+  if (!r) return;
+  if (!confirm(`내선 ${r.ext} (${r.site || '현장 없음'}) 항목을 삭제할까요?`)) return;
+  try {
+    const { error } = await supa.from('cti_phones').delete().eq('id', r.id);
+    if (error) throw error;
+    ctiRows = ctiRows.filter(x => x.id !== r.id); ctiSel = null; ctiRender();
+    toast('삭제되었습니다');
+  } catch (e) { toast('삭제 실패: ' + (e.message || e)); }
+}
+async function ctiExcel() {
+  try {
+    await loadScriptOnce('https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js');
+    const rows = ctiFiltered();
+    const aoa = [['내선번호', '기존 사용 현장', '반납일', '발송 현장', '발송일', '현재 사용 현장', 'IP정보/주소/비고', '상태']];
+    rows.forEach(r => aoa.push([r.ext, r.site, r.returnDate, r.sendSite, r.sendDate, ctiCurSite(r), ctiIpNote(r), ctiStatus(r) === 'use' ? '사용중' : '보유중']));
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{wch:10},{wch:18},{wch:13},{wch:18},{wch:13},{wch:18},{wch:26},{wch:9}];
+    const thin = { style: 'thin', color: { rgb: '000000' } };
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    for (let R = range.s.r; R <= range.e.r; R++) for (let C = range.s.c; C <= range.e.c; C++) {
+      const a = XLSX.utils.encode_cell({ r: R, c: C });
+      if (!ws[a]) ws[a] = { t: 's', v: '' };
+      ws[a].s = { font: { name: '맑은 고딕', sz: 9, bold: R === 0 },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border: { top: thin, bottom: thin, left: thin, right: thin },
+        fill: R === 0 ? { fgColor: { rgb: 'E6E8EE' } } : undefined };
+    }
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'CTI현황');
+    const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+    saveBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `CTI_전화기_현황_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast('엑셀 파일을 다운로드했습니다');
+  } catch (e) { toast('엑셀 다운로드 실패: ' + (e.message || e)); }
+}
 
 (async () => {
   toast('데이터를 불러오는 중...');
