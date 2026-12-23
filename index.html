@@ -2320,6 +2320,14 @@
   /* 현황 표: 맨 아래 선 보이기 / 종료 버튼은 왼쪽 끝으로 */
   table.info-table tr:last-child th, table.info-table tr:last-child td { border-bottom: 1px solid #b9c1cc !important; }
   .panel-footer .site-close-btn { margin-right: auto !important; }
+  /* 빌링시스템 여백 기준 맞춤
+     - 카드 제목줄: 위아래 12px, 높이 42px (빌링 카드 제목과 같음)
+     - 단말 현황 카드 안: 카드 가장자리 16px 띄우고 → 얇은 테두리(#dfe6ee) 안쪽 상자 → 안쪽 여백 16px (빌링 .col-scroll + .upload-box와 같음) */
+  .panels .panel-head, .pane-bar, #tabContentDevice .pane-bar, #tabContentCti .pane-bar, .s-card-head, .bm-head {
+    padding-top: 12px !important; padding-bottom: 12px !important; min-height: 42px !important; line-height: 18px !important; box-sizing: border-box; }
+  @media (min-width: 601px) {
+    #tabContentDevice .pane-body { margin: 16px; padding: 16px !important; border: 1px solid #dfe6ee; border-radius: 8px; background: #fff; }
+  }
   /* CTI 표 글자 한 단계 키움 (12 → 13px, 제목줄 12.5 → 13.5px) */
   table.cti-table { font-size: 13px !important; }
   table.cti-table th { font-size: 13.5px !important; }
@@ -3597,7 +3605,9 @@ function syncMasterSizes() {
   // 카드 폭 = 내용 + 카드 안쪽 여백
   const body = $('paneTab').querySelector('.pane-body');
   const cs = getComputedStyle(body);
-  const tabW = Math.ceil(usedW + gap + uw + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2);
+  const px = k => parseFloat(cs[k]) || 0;   // 안쪽 상자(여백·테두리)까지 포함
+  const tabW = Math.ceil(usedW + gap + uw + px('paddingLeft') + px('paddingRight') + px('marginLeft') + px('marginRight')
+    + px('borderLeftWidth') + px('borderRightWidth') + 2);
   const extW = Math.floor($('paneExt').getBoundingClientRect().width);   // 내선전화 카드 폭은 그대로
   split.style.gridTemplateColumns = `${extW}px ${tabW}px minmax(0, 1fr)`;
 }
