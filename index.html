@@ -2229,7 +2229,7 @@
      ===================================================================== */
   :root { --font-sans: "Malgun Gothic", "맑은 고딕", sans-serif; }
   body { font-family: "Malgun Gothic", "맑은 고딕", sans-serif; background: #fff; color: #222; font-size: 13.5px; letter-spacing: 0;
-    max-width: 1800px; margin: 0 auto; padding: 30px 24px; }
+    max-width: 1800px; margin: 0 auto; padding: 30px 24px; box-sizing: content-box; }   /* 빌링과 같게: 내용 폭 1800px + 좌우 24px (전엔 여백이 1800 안에 포함돼 양옆이 24px씩 더 넓었음) */
   button, input, select, textarea { font-family: inherit; }
 
   /* 머리줄 */
