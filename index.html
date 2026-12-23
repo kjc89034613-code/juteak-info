@@ -2317,6 +2317,9 @@
       font-variant-numeric: tabular-nums; }
     #tabContentInfo table.device-table td svg { width: 13px; height: 13px; }
   }
+  /* 현황 표: 맨 아래 선 보이기 / 종료 버튼은 왼쪽 끝으로 */
+  table.info-table tr:last-child th, table.info-table tr:last-child td { border-bottom: 1px solid #b9c1cc !important; }
+  .panel-footer .site-close-btn { margin-right: auto !important; }
   /* CTI 표 글자 한 단계 키움 (12 → 13px, 제목줄 12.5 → 13.5px) */
   table.cti-table { font-size: 13px !important; }
   table.cti-table th { font-size: 13.5px !important; }
