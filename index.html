@@ -2167,7 +2167,7 @@
   .cti-sum .dot.use { background: #22c55e; }
   .cti-sum .dot.hold { background: #ea580c; }
   /* 표 */
-  .cti-scroll { overflow: auto; border-bottom: 1px solid #b9c1cc; }   /* 19줄만 보이고 나머지는 스크롤 (높이는 JS에서 맞춤) */
+  .cti-scroll { overflow: auto; border-bottom: 1px solid #b9c1cc; }   /* 18줄만 보이고 나머지는 스크롤 (높이는 JS에서 맞춤) */
   table.cti-table thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 1px 0 #b9c1cc, inset 0 -1px 0 #b9c1cc; }   /* 맨 위 선도 보이게 */   /* 필드명 고정 */
   table.cti-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
   table.cti-table th { background: #d9dde2; font-weight: 700; padding: 7px 6px; border: 1px solid #c3c9d1; color: #1f2937; font-size: 12.5px; white-space: nowrap; }
@@ -6493,8 +6493,8 @@ function ctiRender() {
   $('ctiTable').innerHTML = head + '<tbody>' + body + '</tbody>';
   ctiFitRows();
 }
-// 표 높이: 제목줄 + 19줄 (20번째 줄부터는 스크롤)
-const CTI_VISIBLE_ROWS = 19;
+// 표 높이: 제목줄 + 18줄 (19번째 줄부터는 스크롤)
+const CTI_VISIBLE_ROWS = 18;
 function ctiFitRows() {
   const wrap = document.querySelector('#tabContentCti .cti-scroll');
   if (!wrap) return;
