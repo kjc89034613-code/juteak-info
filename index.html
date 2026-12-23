@@ -2212,6 +2212,7 @@
     .cti-tools .cti-btns { order: 3; }
     .cti-btns .cti-xl { display: none; }   /* 휴대폰: 엑셀 숨김 */
     table.cti-table .cti-w { display: none; }   /* 휴대폰: 선택·내선·현재 현장·IP만 */
+    table.cti-table col.cti-cur-col { width: auto !important; }
     table.cti-table td { padding: 0 5px; font-size: 12.5px; }
     table.cti-table td.cti-ip { white-space: normal; word-break: break-all; padding: 5px; line-height: 1.35; }
     .cti-modal { width: 100%; }
@@ -6440,8 +6441,8 @@ function ctiRender() {
   const rows = ctiFiltered();
   if (ctiSel !== null && !rows.some(r => r.id === ctiSel)) ctiSel = null;   // 걸러져서 안 보이는 줄은 선택 해제
   ctiRenderBtns();
-  const head = `<colgroup><col style="width:34px"><col style="width:76px"><col class="cti-w"><col class="cti-w" style="width:108px"><col class="cti-w">
-      <col class="cti-w" style="width:108px"><col><col><col class="cti-w" style="width:76px"></colgroup>
+  const head = `<colgroup><col style="width:34px"><col style="width:76px"><col class="cti-w" style="width:13%"><col class="cti-w" style="width:108px"><col class="cti-w" style="width:13%">
+      <col class="cti-w" style="width:108px"><col class="cti-cur-col" style="width:13%"><col><col class="cti-w" style="width:76px"></colgroup>
     <thead><tr><th class="cti-chk"></th><th>내선번호</th><th class="cti-w c-from">기존 사용 현장</th><th class="cti-w">반납일</th>
       <th class="cti-w c-send">발송 현장</th><th class="cti-w">발송일</th><th class="c-cur">현재 사용 현장</th><th>IP정보/주소/비고</th><th class="cti-w">상태</th></tr></thead>`;
   if (!rows.length) {
