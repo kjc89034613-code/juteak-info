@@ -2307,6 +2307,16 @@
   .bm-eraser:hover { background: #eef1f5; border-color: #c3cad4; }
 
   #tabContentDevice .summary { flex-wrap: nowrap !important; white-space: nowrap; }
+  /* 현장 정보 탭: 글자 크기·글꼴 통일 — 내선전화 표 필드명(15px)보다 한 단계 낮은 14px로 모두 맞춤 (PC 화면) */
+  @media (min-width: 601px) {
+    #tabContentInfo table.info-table th, #tabContentInfo table.info-table td,
+    #tabContentInfo table.info-table input, #tabContentInfo table.info-table textarea, #tabContentInfo #siteSearch,
+    #tabContentInfo table.device-table th, #tabContentInfo table.device-table td, #tabContentInfo table.device-table td *,
+    #tabContentInfo .panel-footer select, #tabContentInfo .panel-footer input, #tabContentInfo .panel-footer .custom-select-trigger {
+      font-size: 14px !important; font-family: "Malgun Gothic", "맑은 고딕", sans-serif !important; letter-spacing: 0 !important;
+      font-variant-numeric: tabular-nums; }
+    #tabContentInfo table.device-table td svg { width: 13px; height: 13px; }
+  }
   /* CTI 표 글자 한 단계 키움 (12 → 13px, 제목줄 12.5 → 13.5px) */
   table.cti-table { font-size: 13px !important; }
   table.cti-table th { font-size: 13.5px !important; }
