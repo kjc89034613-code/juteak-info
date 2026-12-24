@@ -1255,7 +1255,8 @@
   .act-btn.danger:hover { background: #fbe1e1; }
   table.nb-table td.nb-chk, table.nb-table th.nb-chk { padding: 0 !important; }
   table.nb-table input[type=checkbox] { width: 15px; height: 15px; min-width: 0; margin: 0; cursor: pointer; accent-color: #4f7a73; vertical-align: middle; }
-  table.nb-table tr.checked td { background: #eef6f4; }
+  table.nb-table tr.checked td { background: #dcefe9; }   /* 선택한 줄 */
+  table.nb-table tbody tr { cursor: pointer; }
   table.nb-table td select { width: 100%; height: 31px; border: 0; background: transparent; font: inherit; font-size: 12px; padding: 0 2px; text-align: center; cursor: pointer; }
   input.nb-sn { font-family: var(--font-mono); letter-spacing: 0 !important; }
   /* 좁은 칸에서도 글자가 보이게: 기본 화살표 대신 작은 화살표 */
@@ -3869,7 +3870,7 @@ const NB_COLS = [['num', 'No'], ...NB_FIELDS.map(f => [f[0], f[1]])];          /
 // 목록에서 고르는 칸
 const NB_SELECT = { pc_type: ['표준형', '설계형', '미지정'], status: ['정상', '고장', '도메인'] };
 const NB_SHOW = ['pc_type', 'model', 'serial', 'acquired_date', 'status', 'issue'];   // 비고는 화면에서 빼고 엑셀에만
-const NB_SHOW_W = { num: 4, pc_type: 6.14, model: 13.1, serial: 14.82, acquired_date: 7.36, status: 6.65, issue: 13.3 };   // 열 너비 (+ 체크 4, 주택전시관 17.1) — 합이 100이 안 되면 비율대로 늘어남
+const NB_SHOW_W = { pc_type: 6.75, model: 14.41, serial: 16.3, acquired_date: 7.36, status: 6.65, issue: 13.3 };   // 체크·No 칸 없앰, PC종류·PC모델명·S/N 10%씩 넓힘   // 열 너비 (+ 체크 4, 주택전시관 17.1) — 합이 100이 안 되면 비율대로 늘어남
 const nbOcrMark = {};     // { id: Set(채운 칸) } 사진에서 읽어 채운 칸 (노란색)
 const nbPhotoState = {};  // { id: '읽는 중...' }
 // S/N은 4-4-5-2 글자로 띄어서 보여줌 (예: 0G40 91DG 30080 3R) — 저장은 빈칸 없이
@@ -4218,16 +4219,15 @@ function renderNbTable() {
   const t = $('nbTable');
   if (!t) return;
   if ($('masterSummaryNb')) $('masterSummaryNb').innerHTML = masterNb.length ? `<span><span class="dot total"></span>전체 <strong>${masterNb.length}</strong></span>` : '';
-  const cols = [['num', 'No'], ...NB_FIELDS.filter(f => NB_SHOW.includes(f[0])).map(f => [f[0], f[1]])];
-  const colg = '<colgroup><col style="width:4%">' + cols.map(([k]) => `<col style="width:${NB_SHOW_W[k]}%">`).join('') + '<col style="width:13%"></colgroup>';
-  const vis = nbVisible();
-  const allOn = vis.length && vis.every(r => nbChecked.has(r.id));
-  const head = colg + `<thead><tr><th class="nb-chk"><input type="checkbox" title="전체 선택" ${allOn ? 'checked' : ''} onchange="nbCheckAll(this.checked)"></th>${
+  // 체크박스·No 칸 없음: 줄을 눌러 선택(연한 초록) → 아래 [삭제]
+  const cols = NB_FIELDS.filter(f => NB_SHOW.includes(f[0])).map(f => [f[0], f[0] === 'status' ? '상태' : f[1]]);
+  const colg = '<colgroup>' + cols.map(([k]) => `<col style="width:${NB_SHOW_W[k]}%">`).join('') + '<col style="width:13%"></colgroup>';
+  const head = colg + `<thead><tr>${
     cols.map(([k, label]) => k === 'status'
       ? `<th class="nb-sort${nbStatusSort ? ' on' : ''}" onclick="nbToggleStatusSort()" title="누를 때마다: 정상 먼저 → 고장 먼저 → 원래 순서">${label}<span class="nb-sort-ic">${['⇅', '▲', '▼'][nbStatusSort]}</span></th>`
       : `<th>${label}</th>`).join('')}<th>주택전시관</th></tr></thead>`;
   if (!nbReady || !masterNb.length) {
-    t.innerHTML = head + `<tbody><tr><td class="nb-empty" style="white-space:normal" colspan="${cols.length + 2}">${nbReady
+    t.innerHTML = head + `<tbody><tr><td class="nb-empty" style="white-space:normal" colspan="${cols.length + 1}">${nbReady
       ? '등록된 노트북이 없습니다. 아래 [추가]를 눌러 시작하세요.'
       : '노트북 표가 아직 없습니다. Supabase에서 5_노트북.sql, 6_노트북_정보.sql 을 실행해 주세요.'}</td></tr></tbody>`;
     return;
@@ -4242,14 +4242,14 @@ function renderNbTable() {
   nbRenderSummary(list);
   if (!list.length) {
     nbRenderSummary(list);
-    t.innerHTML = head + `<tbody><tr><td class="nb-empty" colspan="${cols.length + 2}">'${escapeHtml($('nbName').value.trim())}' 전시관의 노트북이 없습니다</td></tr></tbody>`;
+    t.innerHTML = head + `<tbody><tr><td class="nb-empty" colspan="${cols.length + 1}">'${escapeHtml($('nbName').value.trim())}' 전시관의 노트북이 없습니다</td></tr></tbody>`;
     return;
   }
   t.innerHTML = head + '<tbody>' + list.map(r => {
     const mark = nbOcrMark[r.id] || new Set();
     const on = nbChecked.has(r.id);
     const cur = nbSiteOf(r.num);
-    return `<tr data-id="${r.id}" class="${on ? 'checked' : ''}"><td class="nb-chk"><input type="checkbox" ${on ? 'checked' : ''} onchange="nbCheck(${r.id}, this.checked)"></td><td class="nb-no">${escapeHtml(nbNoLabel(r.num))}</td>${
+    return `<tr data-id="${r.id}" class="${on ? 'checked' : ''}" onclick="nbRowClick(event, ${r.id})">${
       NB_FIELDS.filter(f => NB_SHOW.includes(f[0])).map(([k]) => (NB_SELECT[k] || k === 'model')
         ? `<td class="${mark.has(k) ? 'ocr-filled' : ''}"><select data-k="${k}" onfocus="this.dataset.old=this.value" onchange="${k === 'model' ? `nbModelPick(${r.id}, this)` : `nbCellSave(${r.id}, '${k}', this)`}" class="nb-st ${k === 'status' && r.status === '고장' ? 'bad' : ''}" title="${escapeHtml(r[k] || '')}">${
             (() => { const base = k === 'model' ? modelOpts : NB_SELECT[k];
@@ -4356,6 +4356,13 @@ function nbCheck(id, on) {
   if (all) { const vis = nbVisible(); all.checked = vis.length > 0 && vis.every(r => nbChecked.has(r.id)); }
 }
 const nbVisible = () => { const q = nbQuery(); return masterNb.filter(r => !q || normName(nbSiteName(nbSiteOf(r.num))).toLowerCase().includes(q)); };
+// 줄 선택: 줄의 아무 칸이나 누르면 그 줄만 선택 (엑셀처럼), Ctrl을 누른 채 누르면 여러 줄 선택/해제
+function nbRowClick(ev, id) {
+  if (ev.ctrlKey || ev.metaKey) { nbCheck(id, !nbChecked.has(id)); return; }
+  if (nbChecked.size === 1 && nbChecked.has(id)) return;
+  for (const x of [...nbChecked]) nbCheck(x, false);
+  nbCheck(id, true);
+}
 function nbCheckAll(on) {
   nbChecked.clear();   // 전체 선택은 지금 보이는(조회된) 줄만
   if (on) nbVisible().forEach(r => nbChecked.add(r.id));
@@ -4364,15 +4371,16 @@ function nbCheckAll(on) {
 // 업로드(F)/(B): 체크한 한 줄에 사진 올리기
 function nbUpload(side) {
   const ids = masterNb.filter(r => nbChecked.has(r.id)).map(r => r.id);
-  if (!ids.length) { alert('사진을 올릴 줄의 체크박스를 먼저 선택해 주세요.'); return; }
-  if (ids.length > 1) { alert('사진은 한 줄씩 올릴 수 있어요.\n체크박스를 하나만 선택해 주세요.'); return; }
+  if (!ids.length) { alert('사진을 올릴 줄을 먼저 눌러서 선택해 주세요.'); return; }
+  if (ids.length > 1) { alert('사진은 한 줄씩 올릴 수 있어요.\n한 줄만 선택해 주세요.'); return; }
   nbPickPhoto(ids[0], side);
 }
 // 삭제: 체크한 줄들 한꺼번에
 async function nbDeleteChecked() {
   const rows = nbSorted().filter(r => nbChecked.has(r.id));
-  if (!rows.length) { alert('삭제할 줄의 체크박스를 먼저 선택해 주세요.'); return; }
-  if (!confirm(`${rows.map(r => nbNoLabel(r.num)).join(', ')}번 ${rows.length}줄을 삭제할까요?`)) return;
+  if (!rows.length) { alert('삭제할 줄을 먼저 눌러서 선택해 주세요. (선택한 줄은 연한 초록색, 여러 줄은 Ctrl을 누른 채 클릭)'); return; }
+  const label = r => (r.serial ? nbSnFmt(r.serial) : '') || r.model || nbNoLabel(r.num);
+  if (!confirm(`아래 ${rows.length}대를 삭제할까요?\n\n${rows.map(r => '· ' + label(r)).join('\n')}`)) return;
   try {
     const ids = rows.map(r => r.id);
     const { error } = await supa.from('juteak_master_nb').delete().in('id', ids);
